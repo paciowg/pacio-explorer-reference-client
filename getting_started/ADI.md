@@ -4,7 +4,7 @@ Create a minimally structured portable medical order (PMO). Explorer records det
 
 [Connect to the PACIO sandbox and select a synthetic patient](GUIDE.md#connect-to-a-fhir-server-and-select-a-patient). You need a test practitioner role (`PractitionerRole`) for the author and authenticator fields, and a PDF with fictional content. For example, save a page labeled `Test portable medical order` as a PDF.
 
-## Create an ADI PMO
+## Create an ADI minimally structured document (MSD)
 
 1. On the patient summary, select **Documents**. Under **Advance Healthcare Directives**, select **Create ADI PMO**.
 2. Keep **PACIO Sandbox** as the **Destination FHIR server** and **Document status** set to **Final**.
