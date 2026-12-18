@@ -1,11 +1,26 @@
 /** Defines, parses, and generates the application's dependency-free hash routes. */
 export type PatientView = 'personal' | 'clinical' | 'documents'
 
+export const patientRecordCategories = {
+  'active-problems': 'clinical',
+  medications: 'clinical',
+  allergies: 'clinical',
+  devices: 'clinical',
+  'nutrition-orders': 'clinical',
+  'transitions-of-care': 'documents',
+  'advance-directives': 'documents',
+  'medication-lists': 'documents',
+  'smp-collections': 'documents',
+} as const
+
+export type PatientRecordCategory = keyof typeof patientRecordCategories
+
 export type AppRoute =
   | { name: 'home' }
   | { name: 'fhirViewer'; resourceType: string; resourceId: string }
   | { name: 'patients' }
   | { name: 'patientDetail'; patientId: string; view: PatientView }
+  | { name: 'patientRecords'; patientId: string; view: 'clinical' | 'documents'; category: PatientRecordCategory; filter: string }
   | { name: 'patientPmoCreate'; patientId: string }
   | { name: 'advanceDirectiveDetail'; patientId: string; documentReferenceId: string }
   | { name: 'patientTocCreate'; patientId: string }
@@ -26,6 +41,11 @@ export function parseHashRoute(hash: string): AppRoute {
   const [pathname, query = ''] = raw.split('?')
   const normalizedPath = pathname.startsWith('/') ? pathname : `/${pathname}`
   const segments = normalizedPath.split('/').filter(Boolean)
+
+  const category = segments[3] as PatientRecordCategory
+  if (segments.length === 4 && segments[0] === 'patients' && segments[2] === 'records' && Object.hasOwn(patientRecordCategories, category)) {
+    return { name: 'patientRecords', patientId: decodeURIComponent(segments[1]), view: patientRecordCategories[category], category, filter: new URLSearchParams(query).get('filter') ?? '' }
+  }
 
   if (segments.length === 5 && segments[0] === 'patients' && segments[4] === 'send') {
     const kind = segments[2] === 'transitions-of-care' ? 'toc' : segments[2] === 'advance-directives' ? 'adi' : segments[2] === 'smp-collections' ? 'smp' : null

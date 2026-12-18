@@ -196,7 +196,6 @@ export function isTocDocumentReference(resource: Resource): resource is Document
 export function getTocDocuments(bundle: Bundle | null): SelectableClinicalListItem[] {
   return resources(bundle).filter(isTocDocumentReference)
     .sort((a, b) => compareClinicalDatesDesc(a.date, b.date, a.meta?.lastUpdated, b.meta?.lastUpdated))
-    .slice(0, 10)
     .map((document) => ({
       id: document.id!,
       resource: document,

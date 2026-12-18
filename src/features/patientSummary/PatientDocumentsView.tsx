@@ -6,9 +6,11 @@ import type { PatientSummaryModel } from './patientSummaryModel'
 
 type DocumentsSummary = Pick<PatientSummaryModel, 'advanceDirectives' | 'transitionOfCares' | 'clinicalSectionEmptyMessage'>
 
-export function PatientDocumentsView({ summary, baseUrl, patientId }: { summary: DocumentsSummary; baseUrl: string; patientId: string }) {
+export function PatientDocumentsView({ summary, baseUrl, patientId, incomplete }: { summary: DocumentsSummary; baseUrl: string; patientId: string; incomplete?: boolean }) {
   return <>
     <SelectableClinicalSummarySection
+      category="transitions-of-care"
+      incomplete={incomplete}
       title="Transitions of Care Documents"
       items={summary.transitionOfCares}
       emptyMessage={summary.clinicalSectionEmptyMessage}
@@ -16,6 +18,8 @@ export function PatientDocumentsView({ summary, baseUrl, patientId }: { summary:
       footer={<div className="clinical-section-footer"><button type="button" className="secondary-button outline compact" onClick={() => navigateTo(`/patients/${patientId}/transitions-of-care/new`)}>Create TOC document</button></div>}
     />
     <SelectableClinicalSummarySection
+      category="advance-directives"
+      incomplete={incomplete}
       title="Advance Healthcare Directives"
       items={summary.advanceDirectives}
       emptyMessage={summary.clinicalSectionEmptyMessage}

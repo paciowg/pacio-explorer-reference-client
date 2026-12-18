@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DocumentReference, List, MedicationStatement, Patient, Practitioner, PractitionerRole, Resource } from 'fhir/r4'
 import { SMP_LIST, SMP_TYPE } from '../../igs/pacioSmp/smp'
-import { completeSearch, loadSmpChoices, loadSmpDocuments } from './smpData'
+import { completeSearch, loadSmpChoices, loadSmpDocuments, searchSmpLists } from './smpData'
 
 const base = 'https://source.test/fhir'
 const patient: Patient = { resourceType: 'Patient', id: 'p', name: [{ text: 'Pat Example' }] }
@@ -53,6 +53,29 @@ describe('SMP search and selection', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ resourceType: 'Bundle', type: 'searchset', entry: Array.from({ length: 500 }, () => ({ resource: statement })), link: [{ relation: 'next', url: `${base}?page=2` }] })))
     await expect(completeSearch(base, 'MedicationStatement')).rejects.toThrow('incomplete')
   })
+  it('retains the SMP preview at the search cap and resumes from its next link', async () => {
+    const next = `${base}/List?page=2`
+    const older = { ...list, id: 'older' }
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === next) return search([older, list])
+      if (url.includes('/List?')) return json({
+        resourceType: 'Bundle', type: 'searchset',
+        entry: Array.from({ length: 500 }, () => ({ resource: list })),
+        link: [{ relation: 'next', url: next }],
+      })
+      return search([])
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const preview = await loadSmpDocuments(base, 'p')
+    expect(preview.lists?.map((entry) => entry.id)).toEqual(['l'])
+    expect(preview.listError).toBe('')
+    const full = await searchSmpLists(base, 'p', { previous: preview.listBundle, maxResults: Infinity })
+    expect(full.records.map((entry) => entry.id)).toEqual(['l', 'older'])
+    expect(fetchMock.mock.calls.filter(([url]) => url.includes('/List?')).map(([url]) => url)).toEqual([
+      `${base}/List?_count=200&subject=Patient%2Fp`, next,
+    ])
+  })
+
   it('preserves readable Lists when collection indexing searches fail', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/List?') ? search([list, { ...list, id: 'wrong', subject: { reference: 'https://outside.test/Patient/p' } } as List]) : json({ issue: [{ diagnostics: 'Index search failed' }] }, 503)))
     const documents = await loadSmpDocuments(base, 'p')

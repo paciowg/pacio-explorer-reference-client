@@ -1,6 +1,7 @@
 /** Displays typed patient device disclosures and loads missing linked Devices only when expanded. */
 import { useState } from 'react'
 import type { Device } from 'fhir/r4'
+import { PatientRecordList } from '../../components/PatientRecordList'
 import { ClinicalEntrySummary } from '../../components/ClinicalEntrySummary'
 import { FhirResourceDetails } from '../../components/FhirResourceDetails'
 import { FhirJsonLink } from '../../components/FhirJsonLink'
@@ -43,10 +44,15 @@ function DeviceRow({ entry, baseUrl }: { entry: DeviceEntry; baseUrl: string }) 
   </li>
 }
 
-export function DevicesSection({ entries, baseUrl, patientId, emptyMessage }: { entries: DeviceEntry[]; baseUrl: string; patientId: string; emptyMessage: string }) {
-  return <section className="summary-card clinical-summary-card">
-    <h3>Devices</h3>
-    {entries.length ? <ul className="clinical-list">{entries.map((entry) => <DeviceRow key={`${baseUrl}:${patientId}:${entry.key}`} entry={entry} baseUrl={baseUrl} />)}</ul> : <p className="empty-state">{emptyMessage}</p>}
-    <div className="clinical-section-footer"><button type="button" className="secondary-button outline compact" onClick={() => navigateTo(`/patients/${patientId}/device-requests/new`)}>Create Device Request</button></div>
-  </section>
+export function DevicesSection({ entries, baseUrl, patientId, emptyMessage, incomplete }: { entries: DeviceEntry[]; baseUrl: string; patientId: string; emptyMessage: string; incomplete?: boolean }) {
+  return <PatientRecordList
+    category="devices"
+    title="Devices"
+    items={entries}
+    incomplete={incomplete}
+    emptyMessage={emptyMessage}
+    columns={(entry) => [entry.title, entry.resource.resourceType, entry.dateValue, 'status' in entry.resource ? entry.resource.status : undefined]}
+    renderItem={(entry) => <DeviceRow key={`${baseUrl}:${patientId}:${entry.key}`} entry={entry} baseUrl={baseUrl} />}
+    footer={<div className="clinical-section-footer"><button type="button" className="secondary-button outline compact" onClick={() => navigateTo(`/patients/${patientId}/device-requests/new`)}>Create Device Request</button></div>}
+  />
 }

@@ -22,14 +22,14 @@ describe('buildClinicalSummary', () => {
     ['knownAllergies', 'AllergyIntolerance', 'lastOccurrence'],
     ['advanceDirectives', 'DocumentReference', 'date'],
     ['transitionOfCares', 'DocumentReference', 'date'],
-  ] as const)('uses update timestamps before limiting %s with matching clinical dates', (section, resourceType, dateField) => {
+  ] as const)('uses update timestamps when ordering %s with matching clinical dates', (section, resourceType, dateField) => {
     const resources = Array.from({ length: 12 }, (_, i) => ({
       resourceType, id: String(i), [dateField]: '2026-10-01', status: 'active',
       meta: { lastUpdated: `2026-10-02T${String(i).padStart(2, '0')}:00:00Z` },
       ...(resourceType === 'DocumentReference' ? { category: [{ coding: [{ code: '42348-3' }] }], type: { coding: [{ code: '18761-7' }] }, content: [] } : {}),
     }))
     const bundle = { resourceType: 'Bundle', type: 'collection', entry: resources.map((resource) => ({ resource })) } as unknown as Bundle
-    expect(buildClinicalSummary(bundle)[section].map((item) => item.resource?.id)).toEqual(['11', '10', '9', '8', '7', '6', '5', '4', '3', '2'])
+    expect(buildClinicalSummary(bundle)[section].map((item) => item.resource?.id)).toEqual(['11', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', '0'])
     expect(bundle.entry?.[0].resource?.id).toBe('0')
   })
 
@@ -115,7 +115,7 @@ describe('buildClinicalSummary', () => {
       .toEqual([undefined, '8480-6', '8462-4'])
   })
 
-  it('sorts and limits clinical lists and truncates directive descriptions', () => {
+  it('sorts full clinical lists and truncates directive descriptions', () => {
     const conditions = Array.from({ length: 12 }, (_, index) => ({
       resource: {
         resourceType: 'Condition' as const,
@@ -133,9 +133,9 @@ describe('buildClinicalSummary', () => {
       ],
     } as unknown as Bundle)
 
-    expect(model.activeProblems).toHaveLength(10)
+    expect(model.activeProblems).toHaveLength(12)
     expect(model.activeProblems[0].title).toBe('Condition 11')
-    expect(model.activeProblems[9].title).toBe('Condition 2')
+    expect(model.activeProblems[11].title).toBe('Condition 0')
     expect(model.advanceDirectives[0].secondaryText).toHaveLength(120)
     expect(model.advanceDirectives[0].secondaryText?.endsWith('...')).toBe(true)
   })

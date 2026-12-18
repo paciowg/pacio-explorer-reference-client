@@ -18,6 +18,7 @@ vi.mock('react', async (original) => ({ ...await original<typeof import('react')
     if (!(index in harness.cells)) harness.cells[index] = { current: initial }
     return harness.cells[index]
   },
+  useLayoutEffect: () => undefined,
   useEffect: (effect: () => (() => void) | void, deps: unknown[]) => {
     const index = harness.cursor++
     const previous = harness.cells[index] as { deps: unknown[]; cleanup?: () => void } | undefined
@@ -135,7 +136,9 @@ describe('statement update page', () => {
 
 describe('patient update entry point', () => {
   it('supplies update actions only to Medications, for standalone MedicationStatements with an id', () => {
-    harness.cells[0] = buildPatientSummaryModel({ patient, bundle: { resourceType: 'Bundle', type: 'collection', entry: [{ resource: patient }, { resource: original }] }, bundleAvailable: true, baseUrl: harness.server.baseUrl })
+    const bundle = { resourceType: 'Bundle', type: 'collection', entry: [{ resource: patient }, { resource: original }] } as const
+    const summaryBundle = { ...bundle, entry: [...bundle.entry] }
+    harness.cells[0] = { patient, bundle: summaryBundle, summary: buildPatientSummaryModel({ patient, bundle: summaryBundle, bundleAvailable: true, baseUrl: harness.server.baseUrl }) }
     harness.cursor = 0
     const tree = PatientSummaryPage({ patientId: 'p', view: 'clinical' })
     const sections = nodes(tree).filter((node) => node.type === ClinicalSummarySection)

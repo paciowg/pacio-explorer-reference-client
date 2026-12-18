@@ -33,7 +33,6 @@ const BODY_TEMPERATURE_CODES = new Set(['8310-5'])
 const OXYGEN_SATURATION_CODES = new Set(['2708-6', '59408-5'])
 const ADVANCE_DIRECTIVE_CATEGORY_CODES = new Set(['42348-3'])
 const ADVANCE_DIRECTIVE_DESCRIPTION_MAX_LENGTH = 120
-const CLINICAL_LIST_LIMIT = 10
 
 export type ClinicalSummary = {
   activeProblems: ClinicalListItem[]
@@ -104,7 +103,6 @@ function getActiveProblems(bundle: Bundle | null, resolve?: ResolveResourceRefer
         dateValue: rawDateValue ? formatDate(rawDateValue) : undefined,
       }, condition, resolve)
     })
-    .slice(0, CLINICAL_LIST_LIMIT)
 }
 
 function getCurrentMedications(bundle: Bundle | null, resolve?: ResolveResourceReference): ClinicalListItem[] {
@@ -129,7 +127,6 @@ function getCurrentMedications(bundle: Bundle | null, resolve?: ResolveResourceR
         dateValue: rawDateValue ? formatDate(rawDateValue) : undefined,
       }, statement, resolve)
     })
-    .slice(0, CLINICAL_LIST_LIMIT)
 }
 
 function getKnownAllergies(bundle: Bundle | null, resolve?: ResolveResourceReference): ClinicalListItem[] {
@@ -163,7 +160,6 @@ function getKnownAllergies(bundle: Bundle | null, resolve?: ResolveResourceRefer
               : undefined,
       }, allergy, resolve)
     })
-    .slice(0, CLINICAL_LIST_LIMIT)
 }
 
 function getMostRecentVitals(bundle: Bundle | null, resolve?: ResolveResourceReference): ClinicalListItem[] {
@@ -228,7 +224,6 @@ function getAdvanceDirectives(bundle: Bundle | null): SelectableClinicalListItem
         ADVANCE_DIRECTIVE_DESCRIPTION_MAX_LENGTH,
       ),
     }))
-    .slice(0, CLINICAL_LIST_LIMIT)
 }
 
 function getLatestBloodPressure(

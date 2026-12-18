@@ -55,4 +55,12 @@ describe('parseHashRoute', () => {
     expect(parseHashRoute('#/patients/patient-1/transitions-of-care/new')).toEqual({ name: 'patientTocCreate', patientId: 'patient-1' })
     expect(parseHashRoute('#/patients/patient-1/transitions-of-care/toc-1')).toEqual({ name: 'tocDetail', patientId: 'patient-1', documentReferenceId: 'toc-1' })
   })
+  it('opens the dedicated category with the incoming filter and correct patient tab', () => {
+    expect(parseHashRoute('#/patients/patient%201/records/medications?filter=older+aspirin')).toEqual({
+      name: 'patientRecords', patientId: 'patient 1', view: 'clinical', category: 'medications', filter: 'older aspirin',
+    })
+    expect(parseHashRoute('#/patients/p/records/smp-collections')).toMatchObject({ name: 'patientRecords', view: 'documents', filter: '' })
+    expect(parseHashRoute('#/patients/p/records/unknown')).toEqual({ name: 'home' })
+  })
+
 })

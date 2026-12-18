@@ -39,24 +39,24 @@ async function parse(response: Response) {
   return body
 }
 
-export async function searchResources(baseUrl: string, resourceType: string, parameters: Record<string, string> = {}): Promise<Bundle> {
-  const response = await fetch(`${normalizeBaseUrl(baseUrl)}/${resourceType}?${new URLSearchParams({ _count: '200', ...parameters })}`, {
-    cache: 'no-store', headers: { Accept: 'application/fhir+json' },
-  })
-  let bundle = await parse(response) as Bundle
+export type ResourceSearchOptions = { maxResults?: number; previous?: Bundle; signal?: AbortSignal }
+
+export async function searchResources(baseUrl: string, resourceType: string, parameters: Record<string, string> = {}, options: ResourceSearchOptions = {}): Promise<Bundle> {
+  const init: RequestInit = { cache: 'no-store', headers: { Accept: 'application/fhir+json' }, signal: options.signal }
+  let bundle = options.previous ?? await parse(await fetch(`${normalizeBaseUrl(baseUrl)}/${resourceType}?${new URLSearchParams({ _count: '200', ...parameters })}`, init)) as Bundle
   if (bundle?.resourceType !== 'Bundle') throw new Error(`The server did not return a ${resourceType} search Bundle.`)
   const entries = [...(bundle.entry ?? [])]
   let next = bundle.link?.find((link) => link.relation === 'next')?.url
   const base = new URL(`${normalizeBaseUrl(baseUrl)}/`)
   const basePath = base.pathname.replace(/\/+$/, '')
   const seen = new Set<string>()
-  while (next && entries.length < 500) {
+  while (next && entries.length < (options.maxResults ?? 500)) {
     const page = new URL(next, base)
     const url = page.href
     // HAPI places pagination queries directly on the FHIR base path, without a trailing slash.
     if (page.origin !== base.origin || (page.pathname !== basePath && !page.pathname.startsWith(`${basePath}/`)) || seen.has(url)) throw new Error('Unsupported resource-search pagination link.')
     seen.add(url)
-    bundle = await parse(await fetch(url, { cache: 'no-store', headers: { Accept: 'application/fhir+json' } })) as Bundle
+    bundle = await parse(await fetch(url, init)) as Bundle
     if (bundle?.resourceType !== 'Bundle') throw new Error('The server did not return a search Bundle.')
     entries.push(...(bundle.entry ?? []))
     next = bundle.link?.find((link) => link.relation === 'next')?.url

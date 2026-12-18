@@ -130,6 +130,7 @@ async function fetchPaginatedBundle(
   initialPath: string,
   baseUrl: string,
   maxResults: number,
+  preserveContinuation?: boolean,
 ): Promise<Bundle> {
   const bundles: Bundle[] = []
   let bundle = await fhirGet<Bundle>(baseUrl, initialPath)
@@ -155,7 +156,11 @@ async function fetchPaginatedBundle(
     nextUrl = getNextLink(nextBundle)
   }
 
-  return mergeBundles(bundles)
+  const merged = mergeBundles(bundles)
+  if (preserveContinuation && nextUrl) {
+    merged.link = [...(merged.link ?? []), { relation: 'next', url: nextUrl }]
+  }
+  return merged
 }
 
 export async function validateFhirServer(baseUrl: string) {
@@ -384,6 +389,7 @@ export async function fetchPatientEverything(
   options?: {
     maxResults?: number
     pageCount?: number
+    preserveContinuation?: boolean
   },
 ) {
   const maxResults = options?.maxResults ?? DEFAULT_PATIENT_EVERYTHING_MAX_RESULTS
@@ -401,5 +407,6 @@ export async function fetchPatientEverything(
     `/Patient/${encodeURIComponent(patientId)}/$everything?${searchParams.toString()}`,
     baseUrl,
     maxResults,
+    options?.preserveContinuation,
   )
 }

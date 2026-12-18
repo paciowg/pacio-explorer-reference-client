@@ -74,6 +74,15 @@ describe('FHIR transport', () => {
     expect(bundle.total).toBe(3)
   })
 
+  it('can report that the patient summary stopped before the final server page', async () => {
+    const next = { relation: 'next', url: 'https://example.test/fhir/page-2' }
+    const bundle = { resourceType: 'Bundle', type: 'searchset', entry: [{ resource: { resourceType: 'Patient', id: 'p' } }], link: [next] }
+    const fetchMock = vi.fn().mockResolvedValue(response(bundle))
+    vi.stubGlobal('fetch', fetchMock)
+    expect((await fetchPatientEverything('https://example.test/fhir', 'p', { maxResults: 1, preserveContinuation: true })).link).toEqual([next])
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
   it('rejects external Bundle references and posts PMO resources in the supplied order', async () => {
     vi.stubGlobal(
       'fetch',

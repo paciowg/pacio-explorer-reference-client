@@ -5,23 +5,40 @@ import { fetchPatient } from '../../lib/fhir/client'
 import { createBundleIndex } from '../../lib/fhir/bundleIndex'
 import { getRolePreferredReferenceOptions, type ResourceReferenceOption } from '../../lib/fhir/resourceOptions'
 import { getCodeableConceptText } from '../../lib/fhir/formatters'
-import { readServerResource, searchResources } from '../../lib/fhir/resourceTransport'
+import { readServerResource, searchResources, type ResourceSearchOptions } from '../../lib/fhir/resourceTransport'
 import { samePatient, sourceReference } from './smpReferences'
+
+function uniqueResources<T extends Resource>(bundle: Bundle, type: string): T[] {
+  return [...new Map((bundle.entry ?? []).flatMap(({ resource }) =>
+    resource?.resourceType === type && resource.id ? [[resource.id, resource as T] as const] : [])).values()]
+}
 
 export async function completeSearch(baseUrl: string, type: string, parameters: Record<string, string> = {}) {
   const bundle = await searchResources(baseUrl, type, parameters)
   if (bundle.link?.some((link) => link.relation === 'next')) throw new Error(`${type} search is incomplete (500-resource safety limit). Narrow the server data before creating an SMP resource.`)
-  return [...new Map((bundle.entry || []).flatMap((e) => e.resource && e.resource.resourceType === type && e.resource.id ? [[e.resource.id, e.resource] as const] : [])).values()]
+  return uniqueResources(bundle, type)
 }
 
-export async function loadSmpDocuments(baseUrl: string, patientId: string) {
+export async function searchSmpLists(baseUrl: string, patientId: string, options?: ResourceSearchOptions) {
+  const bundle = await searchResources(baseUrl, 'List', { subject: `Patient/${patientId}` }, options)
+  return { bundle, records: uniqueResources<List>(bundle, 'List').filter((list) => samePatient(baseUrl, patientId, list.subject?.reference) && isSmpList(list)) }
+}
+
+export async function searchSmpIndexes(baseUrl: string, patientId: string, options?: ResourceSearchOptions) {
+  const bundle = await searchResources(baseUrl, 'DocumentReference', { patient: patientId }, options)
+  return { bundle, records: uniqueResources<DocumentReference>(bundle, 'DocumentReference').filter((index) => samePatient(baseUrl, patientId, index.subject?.reference) && isSmpIndex(index)) }
+}
+
+export async function loadSmpDocuments(baseUrl: string, patientId: string, signal?: AbortSignal) {
   const [lists, indexes] = await Promise.allSettled([
-    completeSearch(baseUrl, 'List', { subject: `Patient/${patientId}` }),
-    completeSearch(baseUrl, 'DocumentReference', { patient: patientId }),
+    searchSmpLists(baseUrl, patientId, { signal }),
+    searchSmpIndexes(baseUrl, patientId, { signal }),
   ])
   return {
-    lists: lists.status === 'fulfilled' ? (lists.value as List[]).filter((list) => samePatient(baseUrl, patientId, list.subject?.reference) && isSmpList(list)) : null,
-    indexes: indexes.status === 'fulfilled' ? (indexes.value as DocumentReference[]).filter((index) => samePatient(baseUrl, patientId, index.subject?.reference) && isSmpIndex(index)) : null,
+    lists: lists.status === 'fulfilled' ? lists.value.records : null,
+    indexes: indexes.status === 'fulfilled' ? indexes.value.records : null,
+    listBundle: lists.status === 'fulfilled' ? lists.value.bundle : undefined,
+    indexBundle: indexes.status === 'fulfilled' ? indexes.value.bundle : undefined,
     listError: lists.status === 'rejected' ? String(lists.reason instanceof Error ? lists.reason.message : 'List search failed.') : '',
     indexError: indexes.status === 'rejected' ? String(indexes.reason instanceof Error ? indexes.reason.message : 'Collection search failed.') : '',
   }
