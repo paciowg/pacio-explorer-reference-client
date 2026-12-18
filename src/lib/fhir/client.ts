@@ -210,15 +210,15 @@ export async function fetchPatient(baseUrl: string, patientId: string) {
   return patient
 }
 
-/** Returns a Questionnaire only when a TOC response refers to a resource on the active server. */
+/** Returns the logical ID of a Questionnaire reference on the active server. */
 export function getServerLocalQuestionnaireId(baseUrl: string, reference: string) {
   const canonical = reference.trim().split('|', 1)[0]
   if (!canonical) return null
 
-  const relativeMatch = canonical.match(/^\/?Questionnaire\/([^/?#]+)$/)
-  if (relativeMatch) return decodeURIComponent(relativeMatch[1])
-
   try {
+    const relativeMatch = canonical.match(/^\/?Questionnaire\/([^/?#]+)$/)
+    if (relativeMatch) return decodeURIComponent(relativeMatch[1])
+
     const serverUrl = new URL(normalizeBaseUrl(baseUrl))
     const questionnaireUrl = new URL(canonical)
     const expectedPrefix = `${serverUrl.pathname.replace(/\/$/, '')}/Questionnaire/`

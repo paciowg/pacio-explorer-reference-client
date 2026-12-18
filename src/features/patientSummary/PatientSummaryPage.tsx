@@ -12,6 +12,7 @@ import { getRouteHref, navigateTo, type PatientRecordCategory, type PatientView 
 import { useSavedServers } from '../servers/useSavedServers'
 import { buildPatientSummaryModel, type PatientSummaryModel } from './patientSummaryModel'
 import { PatientDocumentsView } from './PatientDocumentsView'
+import { QuestionnaireResponsesSection } from './QuestionnaireResponsesSection'
 import { isSummaryCategory, loadPatientCategory } from './patientCategoryData'
 
 type PatientSummaryPageProps = {
@@ -373,6 +374,14 @@ export function PatientSummaryPage({ patientId, view, records }: PatientSummaryP
                 />
                 <DevicesSection incomplete={incomplete} entries={summary.devices} baseUrl={activeServer.baseUrl} patientId={patientId} emptyMessage={summary.clinicalSectionEmptyMessage} />
                 <NutritionOrdersSection incomplete={incomplete} items={summary.nutritionOrders} patientId={patientId} emptyMessage={summary.clinicalSectionEmptyMessage} baseUrl={activeServer.baseUrl} />
+                <QuestionnaireResponsesSection
+                  baseUrl={activeServer.baseUrl}
+                  bundle={source?.bundle ?? null}
+                  enabled={view === 'clinical' && (!records || records.category === 'questionnaire-responses')}
+                  incomplete={incomplete}
+                  items={summary.questionnaireResponses}
+                  emptyMessage={summary.clinicalSectionEmptyMessage}
+                />
               </div>
 
               <div className={records ? 'summary-grid patient-record-page' : 'summary-grid'} hidden={view !== 'documents'}>

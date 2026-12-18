@@ -7,6 +7,7 @@ export const patientRecordCategories = {
   allergies: 'clinical',
   devices: 'clinical',
   'nutrition-orders': 'clinical',
+  'questionnaire-responses': 'clinical',
   'transitions-of-care': 'documents',
   'advance-directives': 'documents',
   'medication-lists': 'documents',

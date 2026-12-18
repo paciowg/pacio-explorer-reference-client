@@ -1,7 +1,7 @@
 /** Combines patient demographics and clinical selections into the page's presentation model. */
 import type { Bundle, Patient } from 'fhir/r4'
 import type { ClinicalListItem, SelectableClinicalListItem } from '../../components/clinicalTypes'
-import { buildClinicalSummary } from './clinicalSummary'
+import { buildClinicalSummary, getPatientQuestionnaireResponses } from './clinicalSummary'
 import { getPatientDevices, type DeviceEntry } from '../devices/deviceModel'
 import { getPatientNutritionOrders } from '../nutritionOrders/nutritionModel'
 import { buildPatientDemographics, type EmergencyContact } from './patientDemographics'
@@ -42,6 +42,7 @@ export type PatientSummaryModel = {
   transitionOfCares: SelectableClinicalListItem[]
   devices: DeviceEntry[]
   nutritionOrders: ClinicalListItem[]
+  questionnaireResponses: ClinicalListItem[]
   clinicalSectionEmptyMessage: string
 }
 
@@ -62,6 +63,7 @@ export function buildPatientSummaryModel(input: {
     ...clinicalSummary,
     devices: getPatientDevices(bundleAvailable ? bundle : null, patient.id || '', input.baseUrl || ''),
     nutritionOrders: getPatientNutritionOrders(bundleAvailable ? bundle : null, patient.id || '', input.baseUrl || ''),
+    questionnaireResponses: getPatientQuestionnaireResponses(bundleAvailable ? bundle : null, patient.id || '', input.baseUrl || ''),
     clinicalSectionEmptyMessage: bundleAvailable ? 'None recorded' : 'Unavailable',
   }
 }

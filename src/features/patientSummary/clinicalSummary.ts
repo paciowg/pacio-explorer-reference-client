@@ -8,10 +8,12 @@ import type {
   MedicationStatement,
   Observation,
   Quantity,
+  QuestionnaireResponse,
   Resource,
 } from 'fhir/r4'
 import type { ClinicalListItem, SelectableClinicalListItem } from '../../components/clinicalTypes'
 import { createBundleIndex } from '../../lib/fhir/bundleIndex'
+import { samePatient } from '../../lib/fhir/destinationPatient'
 import {
   formatDate,
   getCodeableConceptText,
@@ -77,6 +79,25 @@ function getBundleResources<T extends Resource>(
       ?.map((entry) => entry.resource)
       .filter((resource): resource is T => resource?.resourceType === resourceType) ?? []
   )
+}
+
+export function getPatientQuestionnaireResponses(bundle: Bundle | null, patientId: string, baseUrl: string): ClinicalListItem[] {
+  if (!bundle || !patientId) return []
+  const { resolve } = createBundleIndex(bundle, baseUrl)
+  return getBundleResources<QuestionnaireResponse>(bundle, 'QuestionnaireResponse')
+    .filter((response) => {
+      const subject = response.subject?.reference
+      if (samePatient(baseUrl, patientId, subject)) return true
+      const patient = resolve(subject)
+      return patient?.resourceType === 'Patient' && patient.id === patientId
+    })
+    .sort((a, b) => compareClinicalDatesDesc(a.authored, b.authored, a.meta?.lastUpdated, b.meta?.lastUpdated))
+    .map((response) => withDetails({
+      title: getSimpleResourceDisplay(response),
+      secondaryText: response.status,
+      dateLabel: response.authored ? 'Authored' : undefined,
+      dateValue: response.authored ? formatDate(response.authored) : undefined,
+    }, response, resolve))
 }
 
 function getActiveProblems(bundle: Bundle | null, resolve?: ResolveResourceReference): ClinicalListItem[] {

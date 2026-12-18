@@ -601,7 +601,8 @@ function questionnaireAnswer(answer: NonNullable<QuestionnaireResponseItem['answ
     (answer.valueDecimal != null ? String(answer.valueDecimal) : '') ||
     (answer.valueDate ? formatDate(answer.valueDate) : '') || (answer.valueDateTime ? formatDate(answer.valueDateTime) : '') ||
     answer.valueTime || quantity(answer.valueQuantity) || getCodeableConceptText(answer.valueCoding ? { coding: [answer.valueCoding] } : undefined) ||
-    reference(answer.valueReference, owner, resolve) || answer.valueUri || ''
+    reference(answer.valueReference, owner, resolve) || answer.valueUri ||
+    (answer.valueAttachment ? answer.valueAttachment.title || answer.valueAttachment.contentType || 'Attachment' : '')
 }
 
 function questionnaireItems(items: QuestionnaireResponseItem[] | undefined, owner: Resource, resolve?: ResolveResourceReference, depth = 0): string[] {

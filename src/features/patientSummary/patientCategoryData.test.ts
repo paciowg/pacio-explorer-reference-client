@@ -1,8 +1,8 @@
 /** Covers category searches across server pages and keeps other patients' resources out of the completed category. */
-import type { Bundle, Condition } from 'fhir/r4'
+import type { Bundle, Condition, QuestionnaireResponse } from 'fhir/r4'
 import { afterEach, expect, it, vi } from 'vitest'
 import { loadPatientCategory } from './patientCategoryData'
-import { buildClinicalSummary } from './clinicalSummary'
+import { buildClinicalSummary, getPatientQuestionnaireResponses } from './clinicalSummary'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -26,4 +26,26 @@ it('follows category pagination, deduplicates records, and preserves patient sco
   const result = await loadPatientCategory(base, 'p', 'active-problems', null, new AbortController().signal)
   expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([`${base}/Condition?_count=200&patient=p`, next])
   expect(buildClinicalSummary(result).activeProblems.map((item) => item.title)).toEqual(['Recent', 'Older'])
+})
+
+it('loads patient QuestionnaireResponses and orders authored dates before undated entries', async () => {
+  const baseUrl = 'https://example.test/fhir'
+  const response = (id: string, fields?: Partial<QuestionnaireResponse>): QuestionnaireResponse => ({
+    resourceType: 'QuestionnaireResponse', id, status: 'completed', subject: { reference: 'Patient/p' }, ...fields,
+  })
+  const bundle: Bundle = { resourceType: 'Bundle', type: 'searchset', entry: [
+    response('undated'),
+    response('earlier-update', { authored: '2026-06-03', meta: { lastUpdated: '2026-06-03T01:00:00Z' } }),
+    response('later-update', { authored: '2026-06-03', meta: { lastUpdated: '2026-06-03T02:00:00Z' }, subject: { reference: `${baseUrl}/Patient/p/_history/1` } }),
+    response('other-patient', { subject: { reference: 'Patient/other' } }),
+    response('no-subject', { subject: undefined, source: { reference: 'Patient/p' } }),
+  ].map((resource) => ({ resource })) }
+  const fetchMock = vi.fn().mockResolvedValue(Response.json(bundle))
+  vi.stubGlobal('fetch', fetchMock)
+
+  const previewIds = getPatientQuestionnaireResponses(bundle, 'p', baseUrl).map((item) => item.resource?.id)
+  expect(previewIds).toEqual(['later-update', 'earlier-update', 'undated'])
+  const full = await loadPatientCategory(baseUrl, 'p', 'questionnaire-responses', null, new AbortController().signal)
+  expect(fetchMock.mock.calls[0]?.[0]).toBe(`${baseUrl}/QuestionnaireResponse?_count=200&patient=p`)
+  expect(getPatientQuestionnaireResponses(full, 'p', baseUrl).map((item) => item.resource?.id)).toEqual(previewIds)
 })

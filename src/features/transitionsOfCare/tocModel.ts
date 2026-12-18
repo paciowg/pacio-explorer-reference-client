@@ -16,7 +16,6 @@ import type {
   MedicationStatement,
   Observation,
   Procedure,
-  Questionnaire,
   QuestionnaireResponse,
   Resource,
   ServiceRequest,
@@ -51,12 +50,7 @@ export type TocSectionOptions = {
   options: TocResourceOption[]
 }
 
-/** Returns the form label preferred for QuestionnaireResponse selection when its response narrative is absent. */
-export function getQuestionnaireDisplay(questionnaire: Questionnaire) {
-  return questionnaire.title?.trim() || questionnaire.code
-    ?.map((coding) => coding.display?.trim())
-    .find(Boolean) || ''
-}
+export { getQuestionnaireDisplay } from '../../lib/fhir/questionnaireDisplay'
 
 function resources(bundle: Bundle | null) {
   return bundle?.entry?.flatMap((entry) => entry.resource ? [entry.resource] : []) ?? []

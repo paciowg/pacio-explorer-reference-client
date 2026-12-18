@@ -1,11 +1,11 @@
 /** Completes one patient category when a summary loaded only part of the patient's record. */
-import type { AllergyIntolerance, Bundle, Condition, Device, DeviceRequest, DeviceUseStatement, DocumentReference, MedicationStatement, NutritionOrder, Reference, Resource } from 'fhir/r4'
+import type { AllergyIntolerance, Bundle, Condition, Device, DeviceRequest, DeviceUseStatement, DocumentReference, MedicationStatement, NutritionOrder, QuestionnaireResponse, Reference, Resource } from 'fhir/r4'
 import { samePatient } from '../../lib/fhir/destinationPatient'
 import { searchResources } from '../../lib/fhir/resourceTransport'
 import type { PatientRecordCategory } from '../../lib/routing/routes'
 
 type ClinicalCategory = Exclude<PatientRecordCategory, 'medication-lists' | 'smp-collections'>
-type PatientResource = Condition | MedicationStatement | AllergyIntolerance | DeviceRequest | DeviceUseStatement | Device | NutritionOrder | DocumentReference
+type PatientResource = Condition | MedicationStatement | AllergyIntolerance | DeviceRequest | DeviceUseStatement | Device | NutritionOrder | QuestionnaireResponse | DocumentReference
 
 const categoryTypes = {
   'active-problems': ['Condition'],
@@ -13,6 +13,7 @@ const categoryTypes = {
   allergies: ['AllergyIntolerance'],
   devices: ['DeviceRequest', 'DeviceUseStatement', 'Device'],
   'nutrition-orders': ['NutritionOrder'],
+  'questionnaire-responses': ['QuestionnaireResponse'],
   'transitions-of-care': ['DocumentReference'],
   'advance-directives': ['DocumentReference'],
 } as const satisfies Record<ClinicalCategory, readonly PatientResource['resourceType'][]>
