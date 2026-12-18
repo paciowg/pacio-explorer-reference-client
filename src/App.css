@@ -226,6 +226,17 @@
 
 /* Server pages */
 
+.server-intro {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  line-height: 1.5;
+}
+
+.server-intro p {
+  margin: 0;
+}
+
 .server-layout {
   display: grid;
   gap: 1.25rem;
@@ -234,6 +245,7 @@
 
 .server-form,
 .saved-server-panel,
+.server-intro,
 .patient-list-panel,
 .summary-preview-panel,
 .pmo-form-panel {
@@ -1401,6 +1413,7 @@ dd {
   .panel,
   .server-form,
   .saved-server-panel,
+  .server-intro,
   .patient-list-panel,
   .summary-preview-panel,
   .pmo-form-panel,

@@ -1,4 +1,4 @@
-/** Supports validating, saving, selecting, and removing browser-local FHIR server connections. */
+/** Introduces PACIO Explorer and manages browser-local FHIR server connections. */
 import { SubmissionForm, SubmissionErrors, ValidationField } from '../../components/SubmissionForm'
 import { issueCollector } from '../../lib/formValidation'
 import { useMemo, useState } from 'react'
@@ -168,6 +168,20 @@ export function ServerConnectPage() {
           )}
         </div>
       </div>
+
+      <section className="server-intro" aria-labelledby="server-intro-heading">
+        <h3 id="server-intro-heading">About PACIO Explorer</h3>
+        <p>
+          The <a href="https://pacioproject.org/">PACIO Project</a> develops FHIR standards to help patients,
+          caregivers, and providers share health information across care settings.
+          PACIO Explorer is a browser app for viewing patient records and trying out PACIO workflows on a FHIR
+          server. Follow the{' '}
+          <a href="https://github.com/paciowg/pacio-explorer-reference-client/blob/main/getting_started/GUIDE.md">
+            getting started guide
+          </a>{' '}
+          to connect to a FHIR server and try a workflow.
+        </p>
+      </section>
     </section>
   )
 }
