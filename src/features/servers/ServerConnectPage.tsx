@@ -179,7 +179,8 @@ export function ServerConnectPage() {
           <a href="https://github.com/paciowg/pacio-explorer-reference-client/blob/main/getting_started/GUIDE.md">
             getting started guide
           </a>{' '}
-          to connect to a FHIR server and try a workflow.
+          to connect to a FHIR server and try a workflow. The source code for this open-source app is available on{' '}
+          <a href="https://github.com/paciowg/pacio-explorer-reference-client">GitHub</a>.
         </p>
       </section>
     </section>

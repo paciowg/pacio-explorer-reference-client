@@ -6,6 +6,8 @@ The PACIO Explorer Reference Client is a standalone browser client that demonstr
 
 You can try out the latest version of the PACIO Explorer Reference Client directly on its [GitHub Page](https://paciowg.github.io/pacio-explorer-reference-client/).
 
+New to PACIO Explorer? Follow the [getting started guide](getting_started/GUIDE.md) to connect to the PACIO Sandbox, select a synthetic patient, and try a workflow.
+
 ## Workflows
 
 This application currently supports a handful of PACIO workflows in addition to basic FHIR server interaction:
