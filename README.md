@@ -33,7 +33,7 @@ Expand a clinical entry and choose **View FHIR JSON ↗** to open its current se
 
 From a patient summary, open the TOC creation flow and choose a destination FHIR server, title, status, author, custodian, and at least one patient resource. The form exposes all 15 required TOC sections and records an explicit empty reason for every section without selected entries.
 
-The active server remains the source of the document data and is preselected as the destination. For a different destination, the client first searches for the patient by complete identifiers and then by name. A successful search with no match causes a copy of the Patient, without the source `id` or `meta`, to be created. A failed search stops publication because the client cannot safely determine whether the patient is absent.
+The destination defaults to the active FHIR server. See [Destination servers and patient matching](#destination-servers-and-patient-matching) when publishing to a different server.
 
 The client builds a PACIO TOC document Bundle and posts it with a companion TOC `DocumentReference` to the destination. Selected advance healthcare directives remain linked as separate documents; their contents are not merged into the TOC document. See [TOC document construction and references](#toc-document-construction-and-references) for technical details.
 
@@ -41,7 +41,7 @@ The client builds a PACIO TOC document Bundle and posts it with a companion TOC 
 
 The PACIO ADI workflow for advance healthcare directives creates a portable medical order (PMO) document. From a patient summary, select the PMO creation flow and provide the required author, attester, authenticator, signed date, PDF source form, and destination FHIR server.
 
-Destination selection and patient matching work as described in [Create a Transition of Care document](#create-a-transition-of-care-document). The active server remains the source of the document data.
+The active FHIR server supplies the document data and is selected as the destination by default. If you choose a different server, see [Destination servers and patient matching](#destination-servers-and-patient-matching) for how Explorer finds or creates the patient record there.
 
 The client posts a PACIO ADI PMO document Bundle to the destination, then posts the companion ADI `DocumentReference` pointing to that Bundle and destination Patient. The writes are intentionally separate: if a later write fails, resources already created on the destination remain there and the page reports the error.
 
@@ -53,7 +53,7 @@ Choose **Create Device Request** to enter Required and Must Support PFE fields, 
 
 Optional **Reasons for this request** controls provide transfer lists for coded reasons and existing clinical records. Both start unselected and can be combined with clinical justification. The demo reason codes are a small SNOMED CT/ICD-10-CM subset; reason references support destination-patient Condition, Observation, DiagnosticReport, and DocumentReference records.
 
-The destination defaults to the active server. Reference choices come from the destination, and Patient matching follows the existing document workflows. Patient lookup and reference loading are read-only until submission. Creation writes Device first, then DeviceRequest. If the request is rejected, the created Device remains and is reused for retry within that form session; an uncertain write outcome requires destination verification before another submission. Transaction support is deferred.
+The destination defaults to the active server. Reference choices come from the destination. See [Destination servers and patient matching](#destination-servers-and-patient-matching) for how Explorer finds the patient record there. Patient lookup and reference loading are read-only until submission. Creation writes Device first, then DeviceRequest. If the request is rejected, the created Device remains and is reused for retry within that form session; an uncertain write outcome requires destination verification before another submission. Transaction support is deferred.
 
 The pure [PFE reference implementation](src/igs/pacioPfe/README.md) targets the October 6, 2026 PFE source revision and US Core 9.0.0. It owns profile construction, validation, terminology, and extension interpretation independently of React and transport.
 
@@ -61,11 +61,17 @@ The pure [PFE reference implementation](src/igs/pacioPfe/README.md) targets the 
 
 The patient **Nutrition Orders** section displays oral diet, supplement, and enteral formula orders, including historical and generic FHIR NutritionOrders. Expand an order to view its components, quantities, schedules, administration rates, instructions, and references.
 
-Choose **Create Nutrition Order** to enter Required and Must Support PFE fields using small demo terminology subsets. Oral diet, supplements, and enteral formula can be selected individually or combined. At least one component must contain data. The destination defaults to the active server, and orderer, encounter, and allergy choices come from that destination.
+Choose **Create Nutrition Order** to enter Required and Must Support PFE fields using small demo terminology subsets. Oral diet, supplements, and enteral formula can be selected individually or combined. At least one component must contain data. The destination defaults to the active server, and orderer, encounter, and allergy choices come from that destination. See [Destination servers and patient matching](#destination-servers-and-patient-matching) for how Explorer finds the patient record there.
 
-The allergy choice is explicit: select existing patient AllergyIntolerance records, or assert **No known food allergies**. The latter reuses an eligible active record or creates a standalone no-known-food-allergy record before posting NutritionOrder. It does not infer a negative statement from an empty search or embed an allergy inside the order. Patient matching/copying follows existing workflows. Destination-patient allergies are searched directly, including a recheck on submission.
+The allergy choice is explicit: select existing patient AllergyIntolerance records, or assert **No known food allergies**. The latter reuses an eligible active record or creates a standalone no-known-food-allergy record before posting NutritionOrder. It does not infer a negative statement from an empty search or embed an allergy inside the order. Destination-patient allergies are searched directly, including a recheck on submission.
 
 Writes remain separate. If the order is rejected, any created Patient or AllergyIntolerance remains on the destination and is reused for retry within that form session. An uncertain write outcome blocks automatic retry pending destination verification. Creation does not edit existing orders or fulfill them; IV nutrition and vitamin/mineral prescribing are outside this workflow.
+
+### Destination servers and patient matching
+
+The active FHIR server is the source of the patient data. When the destination is the active server, Explorer reuses the source Patient record. For a different destination, Explorer searches that server using complete identifiers (`system` and `value`) first, then by family and given name if no identifier matches. Explorer reuses the first matching Patient.
+
+If the lookup finds no match, Explorer creates a copy of the Patient on the destination as part of submission, omitting the source `id` and `meta`. If a search fails, Explorer stops the operation because it cannot establish whether a matching Patient exists.
 
 ## Developer notes
 
@@ -85,13 +91,13 @@ The patient **Documents** tab shows reusable medication Lists and published SMP 
 
 **Create SMP collection** uses one form with independently selectable, expandable saved Lists. Contents load on first expansion and remain available when reopened. One submission captures their statements and supporting resources and publishes to any saved server, then returns to the source patient Documents tab with a success notification naming the destination. Statement profile compatibility is not a publication gate; correct member resource types, patient identity, and reference resolution remain required. Shared statements are included once while retaining membership in each List. Source-local absolute and historical references are resolved and rewritten to internal UUID references; unresolved/external references and conflicting versions stop publication. The destination receives a collection Bundle and an SMP DocumentReference, plus a copied Patient only when needed. Embedded Lists and medications are not independently created there.
 
-Destination Patient matching shares the TOC/ADI helper: reuse the source Patient on the same server; otherwise use the first identifier match, then the first family/given-name match, or create a Patient copy when none exists. Failed searches stop creation. A rejected index can be retried against its retained Bundle; an uncertain write requires destination verification before another submission. Retry state lasts only for the current form session. Collection details render the captured resources rather than current live resources.
+See [Destination servers and patient matching](#destination-servers-and-patient-matching) for how Explorer finds or creates the patient record for an SMP collection. A rejected index can be retried against its retained Bundle; an uncertain write requires destination verification before another submission. Retry state lasts only for the current form session. Collection details render the captured resources rather than current live resources.
 
 The implementation targets the October 2, 2026 SMP development revision, including its official DocumentReference profile and LOINC `70006-2`. See the [SMP implementation notes](src/igs/pacioSmp/README.md) for the pinned artifacts, indexing convention, resource limits, and external validation handoff. MedicationRequest authoring remains deferred.
 
 ### Sending saved documents
 
-TOC Document, ADI Document, and SMP Collection details offer **Send to another server** above the FHIR JSON links when their saved Bundle is available. The review page displays the captured content read-only and uses the existing destination dropdown, excluding the active server. **Send to server** writes to the selected saved server and returns to the source patient's Documents tab with a success notification naming the destination. Destination Patient matching uses the existing shared behavior internally.
+TOC Document, ADI Document, and SMP Collection details offer **Send to another server** above the FHIR JSON links when their saved Bundle is available. The review page displays the captured content read-only and uses the existing destination dropdown, excluding the active server. **Send to server** writes to the selected saved server and returns to the source patient's Documents tab with a success notification naming the destination. See [Destination servers and patient matching](#destination-servers-and-patient-matching) for how Explorer finds or creates the patient record on the receiving server.
 
 Direct cross-server creation and sending a saved document apply the same destination publication rules. Sending preserves captured clinical values, identifiers, dates, and attachments without rebuilding the document from current resources. Existing UUID references remain stable; other references to captured resources become Bundle-local UUID references. Missing Bundles, patient mismatches, unavailable referenced versions, and resource references outside the captured Bundle block sending. Linked ADI documents and attachment URLs retain their existing behavior and may remain source-hosted.
 
@@ -109,7 +115,7 @@ Saving uses PUT to the existing List identity, without concurrency protection or
 
 ### MedicationStatement creation
 
-The Clinical Information tab's **Medications** section includes all MedicationStatement statuses, newest first, with the existing ten-item limit. **Create Medication Statement** opens `/patients/:id/medication-statements/new` using the DeviceRequest/NutritionOrder create layout. The destination control comes first and uses shared Patient matching; all reference choices come from that destination. Changing destination clears selected resource references and medication/dosage copied from a request.
+The Clinical Information tab's **Medications** section includes all MedicationStatement statuses, newest first, with the existing ten-item limit. **Create Medication Statement** opens `/patients/:id/medication-statements/new` using the DeviceRequest/NutritionOrder create layout. The destination control comes first, and all reference choices come from the selected server. See [Destination servers and patient matching](#destination-servers-and-patient-matching) for how Explorer finds the patient record there. Changing destination clears selected resource references and medication/dosage copied from a request.
 
 An optional **Based on MedicationRequest** selection precedes the medication fields. Eligible requests supply a coded medication or a resolvable same-server Medication reference. Selecting one immediately populates and locks medication and the complete original dosage structure; clearing it retains those values for editing. Free-text-only, external, contained, and unresolved request medication references are omitted from these choices. Without a request, select one of the 20 distinct sample-data RxNorm products or an existing destination Medication. The supplied catalog codes/displays are used as provided, with Jardiance and Lipitor aliases deduplicated; no dose, status, source, or adherence is preset.
 
