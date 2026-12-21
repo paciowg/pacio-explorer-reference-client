@@ -27,7 +27,7 @@ import {
   TOC_TYPE_CODE,
   type TocSectionKey,
 } from '../../igs/pacioToc/tocDocument'
-import { createBundleIndex } from '../../lib/fhir/bundleIndex'
+import { createBundleIndex, type BundleIndex } from '../../lib/fhir/bundleIndex'
 import { formatDate, getCodeableConceptText, getNarrativeText } from '../../lib/fhir/formatters'
 import { buildResourceDetailModel, type ResourceDetailModel } from '../../lib/fhir/resourceDetails'
 import { getSimpleResourceDisplay } from '../../lib/fhir/resourceDisplay'
@@ -142,6 +142,7 @@ function sortResourcesByDate(resourcesToSort: Resource[]) {
 export function summarizeTocResource(
   resource: Resource,
   questionnaireLabels: ReadonlyMap<string, string> = new Map(),
+  resolve?: BundleIndex['resolve'],
 ): TocResourceOption | null {
   if (!resource.id) return null
   let secondaryText: string | undefined
@@ -151,7 +152,7 @@ export function summarizeTocResource(
   const questionnaireLabel = response && !getNarrativeText(response.text)
     ? questionnaireLabels.get(response.questionnaire || '')
     : undefined
-  const title = questionnaireLabel || getSimpleResourceDisplay(resource)
+  const title = questionnaireLabel || getSimpleResourceDisplay(resource, resolve)
   if (resource.resourceType === 'DocumentReference') {
     const description = (resource as DocumentReference).description
     secondaryText = description && description !== title ? description : undefined
@@ -216,7 +217,7 @@ export function buildTocViewSections(bundle: Bundle, baseUrl: string): { composi
     sections: (composition.section ?? []).map((section) => {
       const entries = (section.entry ?? []).flatMap((entry) => {
         const resolved = index.resolve(entry.reference, composition)
-        const summary = resolved ? summarizeTocResource(resolved) : null
+        const summary = resolved ? summarizeTocResource(resolved, undefined, index.resolve) : null
         return summary && resolved
           ? [{ ...summary, details: buildResourceDetailModel(resolved, index.resolve) }]
           : []

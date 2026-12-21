@@ -1,5 +1,5 @@
 /** Verifies TOC discovery, section classification, and readable Bundle interpretation. */
-import type { Bundle, Composition, Condition, DocumentReference, Observation, Questionnaire, QuestionnaireResponse } from 'fhir/r4'
+import type { Bundle, Composition, Condition, DocumentReference, Medication, MedicationRequest, Observation, Questionnaire, QuestionnaireResponse } from 'fhir/r4'
 import { describe, expect, it } from 'vitest'
 import {
   buildTocSectionOptions,
@@ -91,5 +91,33 @@ describe('TOC models', () => {
     expect(model?.sections[0].entries[0].details?.groups[0].fields
       .find((detailField) => detailField.label === 'Body site')?.values).toEqual(['Foot'])
     expect(model?.sections[1].summary).toBe('No entries — unavailable')
+  })
+
+  it('uses bundled medication names before falling back to UUIDs in request headings', () => {
+    const request: MedicationRequest = {
+      resourceType: 'MedicationRequest', status: 'active', intent: 'order', subject: { reference: 'Patient/patient-1' },
+    }
+    const requests = [
+      { ...request, id: 'named', medicationReference: { reference: 'urn:uuid:named' } },
+      { ...request, id: 'scrubbed', medicationReference: { reference: 'urn:uuid:scrubbed' } },
+      { ...request, id: 'display', medicationReference: { reference: 'urn:uuid:named', display: 'Reported name' } },
+      { ...request, id: 'missing', medicationReference: { reference: 'urn:uuid:missing' } },
+      { ...request, id: 'inline', medicationCodeableConcept: { text: 'Inline medication' } },
+    ]
+    const document: Bundle = {
+      resourceType: 'Bundle', type: 'document', entry: [
+        { resource: {
+          resourceType: 'Composition', status: 'final', type: { text: 'Transfer Summary Note' }, date: '2026-01-01',
+          author: [], title: 'Transfer Summary',
+          section: [{ title: 'Medications', entry: requests.map(({ id }) => ({ reference: `MedicationRequest/${id}` })) }],
+        } as Composition },
+        ...requests.map((resource) => ({ resource })),
+        { fullUrl: 'urn:uuid:named', resource: { resourceType: 'Medication', id: 'med-1', code: { text: 'Metoprolol Tartrate Oral Tablet 25 MG' } } as Medication },
+        { fullUrl: 'urn:uuid:scrubbed', resource: { resourceType: 'Medication', id: 'med-2', code: { text: 'scrubbed' } } as Medication },
+      ],
+    }
+
+    expect(buildTocViewSections(document, 'https://example.test/fhir')?.sections[0].entries.map(({ title }) => title))
+      .toEqual(['Metoprolol Tartrate Oral Tablet 25 MG', 'scrubbed', 'Reported name', 'urn:uuid:missing', 'Inline medication'])
   })
 })

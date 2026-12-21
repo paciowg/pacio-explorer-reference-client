@@ -28,6 +28,7 @@ import type {
   Resource,
   ServiceRequest,
 } from 'fhir/r4'
+import type { BundleIndex } from './bundleIndex'
 import { getCodeableConceptText, getNarrativeText, getDisplayNameFromHumanName } from './formatters'
 
 function referenceDisplay(display: string | undefined, reference: string | undefined) {
@@ -35,7 +36,7 @@ function referenceDisplay(display: string | undefined, reference: string | undef
 }
 
 /** Returns a simple label suitable for resource-selection lists and compact summaries. */
-export function getSimpleResourceDisplay(resource: Resource) {
+export function getSimpleResourceDisplay(resource: Resource, resolve?: BundleIndex['resolve']) {
   let display = ''
   switch (resource.resourceType) {
     case 'AllergyIntolerance': display = getCodeableConceptText((resource as AllergyIntolerance).code); break
@@ -60,14 +61,15 @@ export function getSimpleResourceDisplay(resource: Resource) {
     case 'Immunization': display = getCodeableConceptText((resource as Immunization).vaccineCode); break
     case 'List': display = (resource as List).title || getCodeableConceptText((resource as List).code); break
     case 'Medication': display = getCodeableConceptText((resource as Medication).code); break
-    case 'MedicationRequest': {
-      const request = resource as MedicationRequest
-      display = getCodeableConceptText(request.medicationCodeableConcept) || referenceDisplay(request.medicationReference?.display, request.medicationReference?.reference)
-      break
-    }
+    case 'MedicationRequest':
     case 'MedicationStatement': {
-      const statement = resource as MedicationStatement
-      display = getCodeableConceptText(statement.medicationCodeableConcept) || referenceDisplay(statement.medicationReference?.display, statement.medicationReference?.reference)
+      const { medicationCodeableConcept, medicationReference } = resource as MedicationRequest | MedicationStatement
+      display = getCodeableConceptText(medicationCodeableConcept) || medicationReference?.display?.trim() || ''
+      if (!display) {
+        const medication = resolve?.(medicationReference?.reference, resource)
+        display = (medication?.resourceType === 'Medication' ? getCodeableConceptText((medication as Medication).code) : '')
+          || medicationReference?.reference?.trim() || ''
+      }
       break
     }
     case 'Observation': display = getCodeableConceptText((resource as Observation).code); break
