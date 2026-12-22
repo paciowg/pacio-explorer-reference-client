@@ -13,6 +13,7 @@ import { AdvanceDirectiveDetailPage } from './features/advanceDirectives/Advance
 import { PatientTocCreatePage } from './features/transitionsOfCare/PatientTocCreatePage'
 import { TocDetailPage } from './features/transitionsOfCare/TocDetailPage'
 import { PatientDeviceRequestCreatePage } from './features/devices/PatientDeviceRequestCreatePage'
+import { PatientNutritionIntakeCreatePage } from './features/nutritionIntakes/PatientNutritionIntakeCreatePage'
 import { PatientNutritionOrderCreatePage } from './features/nutritionOrders/PatientNutritionOrderCreatePage'
 import { PatientMedicationStatementCreatePage } from './features/medicationStatements/PatientMedicationStatementCreatePage'
 import { PatientMedicationStatementEditPage } from './features/medicationStatements/PatientMedicationStatementEditPage'
@@ -85,6 +86,7 @@ function App() {
       ) : null}
       {route.name === 'patientDeviceRequestCreate' ? <PatientDeviceRequestCreatePage key={`${activeServer?.baseUrl}:${route.patientId}`} patientId={route.patientId} /> : null}
       {route.name === 'patientNutritionOrderCreate' ? <PatientNutritionOrderCreatePage key={`${activeServer?.baseUrl}:${route.patientId}`} patientId={route.patientId} /> : null}
+      {route.name === 'patientNutritionIntakeCreate' ? <PatientNutritionIntakeCreatePage key={`${activeServer?.baseUrl}:${route.patientId}`} patientId={route.patientId} /> : null}
       {route.name === 'patientMedicationStatementCreate' ? <PatientMedicationStatementCreatePage key={`${activeServer?.baseUrl}:${route.patientId}`} patientId={route.patientId} /> : null}
       {route.name === 'patientMedicationStatementEdit' ? <PatientMedicationStatementEditPage key={`${activeServer?.baseUrl}:${route.patientId}:${route.statementId}`} patientId={route.patientId} statementId={route.statementId} /> : null}
       {route.name === 'tocDetail' ? (

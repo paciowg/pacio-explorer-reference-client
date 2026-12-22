@@ -45,6 +45,10 @@ describe('parseHashRoute', () => {
   it('parses nutrition-order creation routes', () => {
     expect(parseHashRoute('#/patients/patient%201/nutrition-orders/new')).toEqual({ name: 'patientNutritionOrderCreate', patientId: 'patient 1' })
   })
+  it('opens nutrition intake creation and full-list routes', () => {
+    expect(parseHashRoute('#/patients/patient%201/nutrition-intakes/new')).toEqual({ name: 'patientNutritionIntakeCreate', patientId: 'patient 1' })
+    expect(parseHashRoute('#/patients/patient%201/records/nutrition-intakes')).toMatchObject({ name: 'patientRecords', category: 'nutrition-intakes', view: 'clinical' })
+  })
   it('parses portable-medical-order creation routes', () => {
     expect(parseHashRoute('#/patients/patient%201/portable-medical-orders/new')).toEqual({ name: 'patientPmoCreate', patientId: 'patient 1' })
   })

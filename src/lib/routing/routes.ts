@@ -7,6 +7,7 @@ export const patientRecordCategories = {
   allergies: 'clinical',
   devices: 'clinical',
   'nutrition-orders': 'clinical',
+  'nutrition-intakes': 'clinical',
   'questionnaire-responses': 'clinical',
   'transitions-of-care': 'documents',
   'advance-directives': 'documents',
@@ -27,6 +28,7 @@ export type AppRoute =
   | { name: 'patientTocCreate'; patientId: string }
   | { name: 'patientDeviceRequestCreate'; patientId: string }
   | { name: 'patientNutritionOrderCreate'; patientId: string }
+  | { name: 'patientNutritionIntakeCreate'; patientId: string }
   | { name: 'patientMedicationStatementCreate'; patientId: string }
   | { name: 'patientMedicationStatementEdit'; patientId: string; statementId: string }
   | { name: 'tocDetail'; patientId: string; documentReferenceId: string }
@@ -78,6 +80,9 @@ export function parseHashRoute(hash: string): AppRoute {
   }
   if (segments.length === 4 && segments[0] === 'patients' && segments[2] === 'nutrition-orders' && segments[3] === 'new') {
     return { name: 'patientNutritionOrderCreate', patientId: decodeURIComponent(segments[1]) }
+  }
+  if (segments.length === 4 && segments[0] === 'patients' && segments[2] === 'nutrition-intakes' && segments[3] === 'new') {
+    return { name: 'patientNutritionIntakeCreate', patientId: decodeURIComponent(segments[1]) }
   }
   if (segments.length === 4 && segments[0] === 'patients' && segments[2] === 'medication-statements' && segments[3] === 'new') {
     return { name: 'patientMedicationStatementCreate', patientId: decodeURIComponent(segments[1]) }

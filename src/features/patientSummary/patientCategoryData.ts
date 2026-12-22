@@ -4,7 +4,7 @@ import { samePatient } from '../../lib/fhir/destinationPatient'
 import { searchResources } from '../../lib/fhir/resourceTransport'
 import type { PatientRecordCategory } from '../../lib/routing/routes'
 
-type ClinicalCategory = Exclude<PatientRecordCategory, 'medication-lists' | 'smp-collections'>
+type ClinicalCategory = Exclude<PatientRecordCategory, 'medication-lists' | 'smp-collections' | 'nutrition-intakes'>
 type PatientResource = Condition | MedicationStatement | AllergyIntolerance | DeviceRequest | DeviceUseStatement | Device | NutritionOrder | QuestionnaireResponse | DocumentReference
 
 const categoryTypes = {

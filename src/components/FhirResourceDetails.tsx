@@ -11,6 +11,7 @@ type ExpandableFhirResourceProps = Omit<ClinicalEntrySummaryProps, 'resourceType
   showResourceType?: boolean
   baseUrl?: string
   actions?: ReactNode
+  onExpand?: () => void
 }
 
 export function FhirResourceDetails({ model }: { model: ResourceDetailModel }) {
@@ -64,7 +65,9 @@ export function ExpandableFhirResource(props: ExpandableFhirResourceProps) {
 
   return (
     <li className="clinical-list-item clinical-list-expandable-item">
-      <details className="clinical-entry-disclosure">
+      <details className="clinical-entry-disclosure" onToggle={props.onExpand ? (event) => {
+        if (event.currentTarget.open) props.onExpand?.()
+      } : undefined}>
         <summary>
           <ClinicalEntrySummary {...summaryProps} showDisclosure />
         </summary>

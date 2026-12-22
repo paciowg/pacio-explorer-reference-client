@@ -6,6 +6,7 @@ import { PatientRecordListContext, type PatientRecordRoute } from '../../compone
 import { ClinicalSummarySection } from '../../components/ClinicalSummarySection'
 import { FhirJsonLink } from '../../components/FhirJsonLink'
 import { DevicesSection } from '../devices/DevicesSection'
+import { NutritionIntakesSection } from '../nutritionIntakes/NutritionIntakesSection'
 import { NutritionOrdersSection } from '../nutritionOrders/NutritionOrdersSection'
 import { fetchPatient, fetchPatientEverything } from '../../lib/fhir/client'
 import { getRouteHref, navigateTo, type PatientRecordCategory, type PatientView } from '../../lib/routing/routes'
@@ -372,8 +373,10 @@ export function PatientSummaryPage({ patientId, view, records }: PatientSummaryP
                   items={summary.knownAllergies}
                   emptyMessage={summary.clinicalSectionEmptyMessage}
                 />
-                <DevicesSection incomplete={incomplete} entries={summary.devices} baseUrl={activeServer.baseUrl} patientId={patientId} emptyMessage={summary.clinicalSectionEmptyMessage} />
                 <NutritionOrdersSection incomplete={incomplete} items={summary.nutritionOrders} patientId={patientId} emptyMessage={summary.clinicalSectionEmptyMessage} baseUrl={activeServer.baseUrl} />
+                <NutritionIntakesSection baseUrl={activeServer.baseUrl} patientId={patientId} bundle={source?.bundle ?? null}
+                  enabled={view === 'clinical' && (!records || records.category === 'nutrition-intakes')} fullList={records?.category === 'nutrition-intakes'} />
+                <DevicesSection incomplete={incomplete} entries={summary.devices} baseUrl={activeServer.baseUrl} patientId={patientId} emptyMessage={summary.clinicalSectionEmptyMessage} />
                 <QuestionnaireResponsesSection
                   baseUrl={activeServer.baseUrl}
                   bundle={source?.bundle ?? null}
