@@ -210,7 +210,7 @@ function allergyDetails(resource: AllergyIntolerance, resolve?: ResolveResourceR
   ]), ...reactionGroups)
 }
 
-function observationValue(resource: Observation) {
+export function formatObservationValue(resource: Observation) {
   return quantity(resource.valueQuantity) || getCodeableConceptText(resource.valueCodeableConcept) ||
     resource.valueString || (resource.valueBoolean != null ? String(resource.valueBoolean) : '') ||
     (resource.valueInteger != null ? String(resource.valueInteger) : '') || range(resource.valueRange) ||
@@ -227,7 +227,7 @@ function observationDetails(resource: Observation, resolve?: ResolveResourceRefe
   return model(group([
     field('Status', humanize(resource.status)),
     field('Category', concepts(resource.category)),
-    field('Value', observationValue(resource)),
+    field('Value', formatObservationValue(resource)),
     field('Data absent reason', getCodeableConceptText(resource.dataAbsentReason)),
     field('Interpretation', concepts(resource.interpretation)),
     field('Effective', choice(resource.effectiveDateTime, resource.effectivePeriod)),

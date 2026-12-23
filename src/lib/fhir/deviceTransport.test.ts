@@ -48,6 +48,17 @@ describe('device transport', () => {
       expect(fetchMock.mock.calls[1][0]).toBe(new URL(next, `${base}/`).href)
     },
   )
+  it('resumes a bounded search using a query-relative page link', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ resourceType: 'Bundle', type: 'searchset', link: [{ relation: 'next', url: '?page=2' }] }))
+      .mockResolvedValueOnce(Response.json({ resourceType: 'Bundle', type: 'searchset', entry: [{ resource: { resourceType: 'Observation', id: 'b' } }] }))
+    vi.stubGlobal('fetch', fetchMock)
+    const first = await searchResources(base, 'Observation', { patient: 'p' }, { maxResults: 0 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const resumed = await searchResources(base, 'Observation', { patient: 'p' }, { previous: first })
+    expect(fetchMock.mock.calls[1][0]).toBe(`${base}/Observation?page=2`)
+    expect(resumed.entry?.[0].resource?.id).toBe('b')
+  })
   it.each(['https://other.test/fhir?page=2', 'http://example.test/fhir?page=2', `${base}-other?page=2`, `${base}/../other?page=2`])(
     'rejects pagination outside the selected FHIR base: %s', async (next) => {
       const fetchMock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ resourceType: 'Bundle', type: 'searchset', link: [{ relation: 'next', url: next }] })))

@@ -11,6 +11,7 @@ type ExpandableFhirResourceProps = Omit<ClinicalEntrySummaryProps, 'resourceType
   showResourceType?: boolean
   baseUrl?: string
   actions?: ReactNode
+  content?: ReactNode
   footer?: ReactNode
   onExpand?: () => void
 }
@@ -56,7 +57,7 @@ export function ExpandableFhirResource(props: ExpandableFhirResourceProps) {
   }
 
   const hasJsonLink = Boolean(props.resource.id && props.baseUrl)
-  if (!props.details && !hasJsonLink && !props.actions && !props.footer && !props.onExpand) {
+  if (!props.details && !hasJsonLink && !props.actions && !props.content && !props.footer && !props.onExpand) {
     return (
       <li className="clinical-list-item">
         <ClinicalEntrySummary {...summaryProps} />
@@ -73,6 +74,7 @@ export function ExpandableFhirResource(props: ExpandableFhirResourceProps) {
           <ClinicalEntrySummary {...summaryProps} showDisclosure />
         </summary>
         {props.details ? <FhirResourceDetails model={props.details} /> : null}
+        {props.content}
         {hasJsonLink || props.actions || props.footer ? <div className={`fhir-resource-actions${props.actions || props.footer ? ' fhir-resource-actions-stacked' : ''}`}>
           {props.actions}
           {hasJsonLink ? <FhirJsonLink resource={props.resource} baseUrl={props.baseUrl} /> : null}

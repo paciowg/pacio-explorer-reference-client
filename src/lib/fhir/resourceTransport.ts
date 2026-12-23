@@ -43,25 +43,32 @@ export type ResourceSearchOptions = { maxResults?: number; previous?: Bundle; si
 
 export async function searchResources(baseUrl: string, resourceType: string, parameters: Record<string, string> = {}, options: ResourceSearchOptions = {}): Promise<Bundle> {
   const init: RequestInit = { cache: 'no-store', headers: { Accept: 'application/fhir+json', ...(options.strict ? { Prefer: 'handling=strict' } : {}) }, signal: options.signal }
-  let bundle = options.previous ?? await parse(await fetch(`${normalizeBaseUrl(baseUrl)}/${resourceType}?${new URLSearchParams({ _count: '200', ...parameters })}`, init)) as Bundle
+  const firstUrl = `${normalizeBaseUrl(baseUrl)}/${resourceType}?${new URLSearchParams({ _count: '200', ...parameters })}`
+  let bundle = options.previous ?? await parse(await fetch(firstUrl, init)) as Bundle
   if (bundle?.resourceType !== 'Bundle') throw new Error(`The server did not return a ${resourceType} search Bundle.`)
   const entries = [...(bundle.entry ?? [])]
   let next = bundle.link?.find((link) => link.relation === 'next')?.url
   const base = new URL(`${normalizeBaseUrl(baseUrl)}/`)
   const basePath = base.pathname.replace(/\/+$/, '')
   const seen = new Set<string>()
+  let currentUrl = firstUrl
+  function paginationUrl(link: string) {
+    // HAPI can supply its base-level pagination endpoint as a query alone.
+    const isBasePage = link.startsWith('?') && new URLSearchParams(link).has('_getpages')
+    return new URL(link, isBasePage ? base : currentUrl)
+  }
   while (next && entries.length < (options.maxResults ?? 500)) {
-    const page = new URL(next, base)
+    const page = paginationUrl(next)
     const url = page.href
-    // HAPI places pagination queries directly on the FHIR base path, without a trailing slash.
     if (page.origin !== base.origin || (page.pathname !== basePath && !page.pathname.startsWith(`${basePath}/`)) || seen.has(url)) throw new Error('Unsupported resource-search pagination link.')
     seen.add(url)
     bundle = await parse(await fetch(url, init)) as Bundle
     if (bundle?.resourceType !== 'Bundle') throw new Error('The server did not return a search Bundle.')
     entries.push(...(bundle.entry ?? []))
+    currentUrl = url
     next = bundle.link?.find((link) => link.relation === 'next')?.url
   }
-  return { resourceType: 'Bundle', type: 'searchset', entry: entries, ...(next ? { link: [{ relation: 'next', url: next }] } : {}) }
+  return { resourceType: 'Bundle', type: 'searchset', entry: entries, ...(next ? { link: [{ relation: 'next', url: paginationUrl(next).href }] } : {}) }
 }
 
 export async function submitFhirTransaction(baseUrl: string, transaction: Bundle): Promise<void> {

@@ -1,5 +1,5 @@
 /** Defines, parses, and generates the application's dependency-free hash routes. */
-export type PatientView = 'personal' | 'clinical' | 'documents'
+export type PatientView = 'personal' | 'clinical' | 'observations' | 'documents'
 
 export const patientRecordCategories = {
   'active-problems': 'clinical',
@@ -21,7 +21,7 @@ export type AppRoute =
   | { name: 'home' }
   | { name: 'fhirViewer'; resourceType: string; resourceId: string }
   | { name: 'patients' }
-  | { name: 'patientDetail'; patientId: string; view: PatientView }
+  | { name: 'patientDetail'; patientId: string; view: PatientView; observationCategory?: string }
   | { name: 'patientRecords'; patientId: string; view: 'clinical' | 'documents'; category: PatientRecordCategory; filter: string }
   | { name: 'patientPmoCreate'; patientId: string }
   | { name: 'advanceDirectiveDetail'; patientId: string; documentReferenceId: string }
@@ -138,12 +138,19 @@ export function parseHashRoute(hash: string): AppRoute {
   }
 
   if (segments.length === 2 && segments[0] === 'patients') {
-    const requestedView = new URLSearchParams(query).get('view')
-    const view = requestedView === 'clinical' || requestedView === 'documents' ? requestedView : 'personal'
-    return { name: 'patientDetail', patientId: decodeURIComponent(segments[1]), view }
+    const parameters = new URLSearchParams(query)
+    const requestedView = parameters.get('view')
+    const view = requestedView === 'clinical' || requestedView === 'observations' || requestedView === 'documents' ? requestedView : 'personal'
+    const observationCategory = view === 'observations' ? parameters.get('category') : null
+    return { name: 'patientDetail', patientId: decodeURIComponent(segments[1]), view, ...(observationCategory ? { observationCategory } : {}) }
   }
 
   return { name: 'home' }
+}
+
+export function getPatientObservationsPath(patientId: string, category?: string) {
+  const query = new URLSearchParams({ view: 'observations', ...(category ? { category } : {}) })
+  return `/patients/${encodeURIComponent(patientId)}?${query}`
 }
 
 export function getRouteHref(path: string) {

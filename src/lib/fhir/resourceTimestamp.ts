@@ -3,7 +3,7 @@ import type { ClaimResponse, Condition, Coverage, DeviceRequest, DeviceUseStatem
 
 export type ResourceTimestamp = { dateValue?: string; dateLabel?: string }
 
-export function getResourceTimestamp(resource: Resource): ResourceTimestamp {
+export function getResourceTimestamp(resource: Resource, includeLastUpdated = true): ResourceTimestamp {
   let candidates: ResourceTimestamp[] = []
   switch (resource.resourceType) {
     case 'List': candidates = [{ dateValue: (resource as List).date, dateLabel: 'List date' }]; break
@@ -16,7 +16,10 @@ export function getResourceTimestamp(resource: Resource): ResourceTimestamp {
     case 'Observation': {
       const observation = resource as Observation
       candidates = [{ dateValue: observation.effectiveDateTime, dateLabel: 'Effective' },
-        { dateValue: observation.effectivePeriod?.start, dateLabel: 'Effective' }, { dateValue: observation.issued, dateLabel: 'Issued' }]
+        { dateValue: observation.effectiveInstant, dateLabel: 'Effective' },
+        { dateValue: observation.effectivePeriod?.start, dateLabel: 'Effective' },
+        { dateValue: observation.effectivePeriod?.end, dateLabel: 'Effective end' },
+        { dateValue: observation.issued, dateLabel: 'Issued' }]
       break
     }
     case 'DeviceUseStatement': {
@@ -47,6 +50,6 @@ export function getResourceTimestamp(resource: Resource): ResourceTimestamp {
     }
     case 'DocumentReference': candidates = [{ dateValue: (resource as DocumentReference).date, dateLabel: 'Document date' }]; break
   }
-  candidates.push({ dateValue: resource.meta?.lastUpdated, dateLabel: 'Last updated' })
+  if (includeLastUpdated) candidates.push({ dateValue: resource.meta?.lastUpdated, dateLabel: 'Last updated' })
   return candidates.find((candidate) => candidate.dateValue && Number.isFinite(Date.parse(candidate.dateValue))) || {}
 }

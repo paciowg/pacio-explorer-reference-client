@@ -12,6 +12,7 @@ type RecordListProps<T> = {
   columns: (item: T) => readonly (string | undefined)[]
   renderItem: (item: T) => ReactNode
   emptyMessage?: string
+  controls?: ReactNode
   footer?: ReactNode
   incomplete?: boolean
   status?: string
@@ -54,6 +55,7 @@ export function PatientRecordList<T>(props: RecordListProps<T>) {
       <h3>{title}</h3>
       {!status || total > 0 ? <span className="clinical-summary-cap" role="status">{count}{incomplete ? ' · More may be available' : ''}</span> : null}
     </div>
+    {props.controls}
     {category ? <div className="patient-record-filter">
       <label className="visually-hidden" htmlFor={id}>Filter {title}</label>
       <input id={id} type="search" value={filter} placeholder={`Filter ${title.toLowerCase()}`} onChange={(event) => setFilter(event.currentTarget.value)} />

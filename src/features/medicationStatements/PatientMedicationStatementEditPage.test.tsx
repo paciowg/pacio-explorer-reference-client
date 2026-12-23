@@ -33,7 +33,10 @@ vi.mock('react', async (original) => ({ ...await original<typeof import('react')
 vi.mock('../servers/useSavedServers', () => ({ useSavedServers: () => ({ activeServer: harness.server }) }))
 vi.mock('./statementEditData', () => ({ loadStatementEditData: harness.load }))
 vi.mock('../../lib/fhir/resourceTransport', async (original) => ({ ...await original<typeof import('../../lib/fhir/resourceTransport')>(), updateResource: harness.save }))
-vi.mock('../../lib/routing/routes', () => ({ navigateTo: harness.navigate, getRouteHref: (path: string) => `#${path}` }))
+vi.mock(import('../../lib/routing/routes'), async (importOriginal) => ({
+  ...await importOriginal(),
+  navigateTo: harness.navigate,
+}))
 vi.mock('../../lib/routing/routeNotification', () => ({ setRouteNotification: harness.notify }))
 
 import { PatientMedicationStatementEditPage } from './PatientMedicationStatementEditPage'

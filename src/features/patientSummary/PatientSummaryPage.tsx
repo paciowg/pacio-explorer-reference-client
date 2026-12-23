@@ -8,8 +8,10 @@ import { FhirJsonLink } from '../../components/FhirJsonLink'
 import { DevicesSection } from '../devices/DevicesSection'
 import { NutritionIntakesSection } from '../nutritionIntakes/NutritionIntakesSection'
 import { NutritionOrdersSection } from '../nutritionOrders/NutritionOrdersSection'
+import { PatientObservationsSection } from '../observations/PatientObservationsSection'
+import { vitalSignsCategory } from '../observations/observationModel'
 import { fetchPatient, fetchPatientEverything } from '../../lib/fhir/client'
-import { getRouteHref, navigateTo, type PatientRecordCategory, type PatientView } from '../../lib/routing/routes'
+import { getPatientObservationsPath, getRouteHref, navigateTo, type PatientRecordCategory, type PatientView } from '../../lib/routing/routes'
 import { useSavedServers } from '../servers/useSavedServers'
 import { buildPatientSummaryModel, type PatientSummaryModel } from './patientSummaryModel'
 import { PatientDocumentsView } from './PatientDocumentsView'
@@ -20,6 +22,7 @@ type PatientSummaryPageProps = {
   patientId: string
   view: PatientView
   records?: PatientRecordRoute
+  observationCategory?: string
 }
 
 function logBundleResourceSummary(patientId: string, entries: BundleEntry[] | undefined) {
@@ -50,7 +53,7 @@ function isPatient(resource: Resource | undefined, patientId: string): resource 
   return resource?.resourceType === 'Patient' && resource.id === patientId
 }
 
-export function PatientSummaryPage({ patientId, view, records }: PatientSummaryPageProps) {
+export function PatientSummaryPage({ patientId, view, records, observationCategory }: PatientSummaryPageProps) {
   const { activeServer } = useSavedServers()
   const [source, setSource] = useState<{ patient: Patient; bundle: Bundle | null; summary: PatientSummaryModel } | null>(null)
   const [categoryResults, setCategoryResults] = useState<Partial<Record<PatientRecordCategory, PatientSummaryModel>>>({})
@@ -193,7 +196,7 @@ export function PatientSummaryPage({ patientId, view, records }: PatientSummaryP
 
       <div className="summary-preview-panel full-width-panel">
         {isLoading ? <div className="info-banner">Loading patient summary...</div> : null}
-        {fallbackMessage && !records ? <div className="warning-banner">{fallbackMessage}</div> : null}
+        {fallbackMessage && !records && view !== 'observations' ? <div className="warning-banner">{fallbackMessage}</div> : null}
         {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
 
         {!isLoading && !errorMessage && summary ? (
@@ -204,7 +207,7 @@ export function PatientSummaryPage({ patientId, view, records }: PatientSummaryP
                 <p className="patient-summary-meta">{summary.patientMeta}</p>
                 <FhirJsonLink resource={{ resourceType: 'Patient', id: patientId }} baseUrl={activeServer.baseUrl} />
               </div>
-              {summary.bundleStatusText && !records ? (
+              {summary.bundleStatusText && !records && view !== 'observations' ? (
                 <div className={`bundle-status ${summary.bundleStatusTone}`}>
                   {summary.bundleStatusText}
                 </div>
@@ -221,8 +224,13 @@ export function PatientSummaryPage({ patientId, view, records }: PatientSummaryP
             </div> : <nav className="patient-view-nav" aria-label="Patient information">
               <a href={getRouteHref(`/patients/${encodeURIComponent(patientId)}`)} aria-current={view === 'personal' ? 'page' : undefined}>Personal Information</a>
               <a href={getRouteHref(`/patients/${encodeURIComponent(patientId)}?view=clinical`)} aria-current={view === 'clinical' ? 'page' : undefined}>Clinical Information</a>
+              <a href={getRouteHref(getPatientObservationsPath(patientId))} aria-current={view === 'observations' ? 'page' : undefined}>Observations</a>
               <a href={getRouteHref(`/patients/${encodeURIComponent(patientId)}?view=documents`)} aria-current={view === 'documents' ? 'page' : undefined}>Documents</a>
             </nav>}
+
+            {view === 'observations' ? <PatientObservationsSection
+              baseUrl={activeServer.baseUrl} patientId={patientId} category={observationCategory} context={source?.bundle ?? null} />
+              : null}
 
             {/* Keep each view mounted so switching navigation preserves expanded entries. */}
             <div className="summary-grid" hidden={view !== 'personal'}>
@@ -352,6 +360,7 @@ export function PatientSummaryPage({ patientId, view, records }: PatientSummaryP
                   title="Most Recent Vitals"
                   items={summary.mostRecentVitals}
                   emptyMessage={summary.clinicalSectionEmptyMessage}
+                  footer={<a href={getRouteHref(getPatientObservationsPath(patientId, vitalSignsCategory))}>View vital history</a>}
                 />
                 <ClinicalSummarySection
                   baseUrl={activeServer.baseUrl}

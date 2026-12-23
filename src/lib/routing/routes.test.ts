@@ -1,6 +1,6 @@
 /** Verifies patient-view navigation and parsing of clinical creation, document, SMP, and FHIR viewer routes. */
 import { describe, expect, it } from 'vitest'
-import { parseHashRoute } from './routes'
+import { getPatientObservationsPath, parseHashRoute } from './routes'
 
 describe('parseHashRoute', () => {
   it.each([['transitions-of-care', 'toc'], ['advance-directives', 'adi'], ['smp-collections', 'smp']])('parses %s send routes independently of detail and creation', (path, kind) => {
@@ -28,9 +28,15 @@ describe('parseHashRoute', () => {
       })
     }
   })
-  it.each(['clinical', 'documents'] as const)('opens the %s patient view directly', (view) => {
+  it.each(['clinical', 'observations', 'documents'] as const)('opens the %s patient view directly', (view) => {
     expect(parseHashRoute(`#/patients/patient%201?view=${view}`)).toEqual({
       name: 'patientDetail', patientId: 'patient 1', view,
+    })
+  })
+  it('round trips a patient Observation category including its coding system', () => {
+    const token = 'http://terminology.hl7.org/CodeSystem/observation-category|vital-signs'
+    expect(parseHashRoute(`#${getPatientObservationsPath('patient 1', token)}`)).toEqual({
+      name: 'patientDetail', patientId: 'patient 1', view: 'observations', observationCategory: token,
     })
   })
   it('parses raw-resource routes without a server and ignores legacy server parameters', () => {

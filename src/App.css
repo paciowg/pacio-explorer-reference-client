@@ -1468,6 +1468,15 @@ dd {
   padding: 0.55rem 0.75rem;
 }
 
+.observation-category {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.observation-members {
+  padding: 0.5rem clamp(0.4rem, 1.5vw, 1rem);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

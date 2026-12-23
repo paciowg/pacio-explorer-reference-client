@@ -70,7 +70,9 @@ function App() {
       {route.name === 'smpListDetail' || route.name === 'smpCollectionDetail' ? <SmpDetailPage key={`${activeServer?.baseUrl}:${route.patientId}:${route.resourceId}:${route.name}`} patientId={route.patientId} resourceId={route.resourceId} kind={route.name === 'smpListDetail' ? 'list' : 'collection'} /> : null}
       {route.name === 'fhirViewer' && activeServer ? <FhirViewerPage baseUrl={activeServer.baseUrl} serverLabel={activeServer.label} resourceType={route.resourceType} resourceId={route.resourceId} /> : null}
       {route.name === 'patientDetail' || route.name === 'patientRecords' ? (
-        <PatientSummaryPage key={`${activeServer?.baseUrl}:${route.patientId}`} patientId={route.patientId} view={route.view} records={route.name === 'patientRecords' ? route : undefined} />
+        <PatientSummaryPage key={`${activeServer?.baseUrl}:${route.patientId}`} patientId={route.patientId} view={route.view}
+          records={route.name === 'patientRecords' ? route : undefined}
+          observationCategory={route.name === 'patientDetail' ? route.observationCategory : undefined} />
       ) : null}
       {route.name === 'patientPmoCreate' ? (
         <PatientPmoCreatePage patientId={route.patientId} />
