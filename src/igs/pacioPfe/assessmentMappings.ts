@@ -1,5 +1,12 @@
 /** Holds LOINC-to-PFE category mappings, ICF display labels, and the Connectathon instruments that convert mapped items only. */
+import type { Coding } from 'fhir/r4'
+
 export type PfeAssessmentCategory = 'functional-status' | 'cognitive-status'
+
+const disabilityStatusCategoryCodings: readonly Coding[] = [{
+  system: 'https://globalalliantinc.com/enhancing-oncology-model/CodeSystem/eom-observation-category',
+  code: 'patient-reported-disability-status',
+}]
 
 export const pfeMappedItemsOnlyQuestionnaires: ReadonlySet<string> = new Set([
   'https://example.org/fhir/Questionnaire/pacio-ds-standalone-acs6-eom',
@@ -12,6 +19,7 @@ export const pfeMappedItemsOnlyQuestionnaires: ReadonlySet<string> = new Set([
 export const pfeAssessmentMappings: Readonly<Record<string, {
   categories: readonly PfeAssessmentCategory[]
   domains: readonly string[]
+  additionalCategoryCodings?: readonly Coding[]
 } | undefined>> = {
   '44253-3': { categories: ['cognitive-status'], domains: ['b167'] },
   '44252-5': { categories: ['cognitive-status'], domains: ['b140'] },
@@ -133,15 +141,16 @@ export const pfeAssessmentMappings: Readonly<Record<string, {
   // GAD-9 If you checked off any problems, how difficult have these problems made it for you to do your work, take care of things at home, or get along with other people?
   // There is no exact LOINC code for this so we won't map it... https://loinc.org/69722-7 is close but a different questionnaire
   // If we did map it it would be to ICF category 'd' and US Core Category cognitive-status
-  // Provisional CAT 44 categories shared by ACS-6 and PCDQ-8.
-  '69856-3': { categories: ['functional-status'], domains: [] }, // Hearing
-  '69857-1': { categories: ['functional-status'], domains: [] }, // Vision
-  '69858-9': { categories: ['cognitive-status'], domains: [] }, // Cognition
-  '69859-7': { categories: ['functional-status'], domains: [] }, // Mobility
-  '69860-5': { categories: ['functional-status'], domains: [] }, // Self-care
-  '69861-3': { categories: ['functional-status'], domains: [] }, // Independent living
-  '98068-0': { categories: ['functional-status'], domains: [] }, // Communication
-  '98079-7': { categories: ['functional-status'], domains: [] }, // Accommodation needs
+  // Provisional CAT 44 categories for ACS-6 and PCDQ disability status questions.
+  '69856-3': { categories: ['functional-status'], domains: [], additionalCategoryCodings: disabilityStatusCategoryCodings }, // Hearing
+  '69857-1': { categories: ['functional-status'], domains: [], additionalCategoryCodings: disabilityStatusCategoryCodings }, // Vision
+  '69858-9': { categories: ['cognitive-status'], domains: [], additionalCategoryCodings: disabilityStatusCategoryCodings }, // Cognition
+  '69859-7': { categories: ['functional-status'], domains: [], additionalCategoryCodings: disabilityStatusCategoryCodings }, // Mobility
+  '69860-5': { categories: ['functional-status'], domains: [], additionalCategoryCodings: disabilityStatusCategoryCodings }, // Self-care
+  '69861-3': { categories: ['functional-status'], domains: [], additionalCategoryCodings: disabilityStatusCategoryCodings }, // Independent living
+  '98068-0': { categories: ['functional-status'], domains: [], additionalCategoryCodings: disabilityStatusCategoryCodings }, // Communication
+  '98078-9': { categories: ['functional-status'], domains: [], additionalCategoryCodings: disabilityStatusCategoryCodings }, // Reading or writing
+  '98079-7': { categories: ['functional-status'], domains: [], additionalCategoryCodings: disabilityStatusCategoryCodings }, // Accommodation needs
 }
 export const pfeDomainDisplays: Readonly<Record<string, string | undefined>> = {
   b: "Body functions",

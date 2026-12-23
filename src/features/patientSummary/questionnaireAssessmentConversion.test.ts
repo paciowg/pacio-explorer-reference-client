@@ -70,6 +70,33 @@ it('uses member categories for an unmapped collection without guessing a collect
   expect(members[1].category?.flatMap(({ coding }) => coding?.map(({ code }) => code))).toEqual(['survey', 'functional-status', 'b2'])
 })
 
+it('adds a separate EOM category to the nine disability status questions only', () => {
+  const disabilityCodes = ['69856-3', '69857-1', '69858-9', '69859-7', '69860-5', '69861-3', '98068-0', '98078-9', '98079-7']
+  const items = [...disabilityCodes, '61583-1'].map((code, index) => ({
+    linkId: `question-${index}`, type: 'choice' as const, code: [loinc(code)],
+  }))
+  const { collection, members } = buildPfeAssessments({
+    ...response,
+    item: items.map(({ linkId }) => ({ linkId, answer: [{ valueCoding: loinc('LA32-8') }] })),
+  }, { ...questionnaire, code: [loinc('69856-3')], item: items })
+  const eomCategory = { coding: [{
+    system: 'https://globalalliantinc.com/enhancing-oncology-model/CodeSystem/eom-observation-category',
+    code: 'patient-reported-disability-status',
+  }] }
+
+  expect(members).toHaveLength(items.length)
+  for (const [index, code] of disabilityCodes.entries()) {
+    const member = members[index]
+    expect(member.code.coding).toEqual([loinc(code)])
+    expect(member.category).toContainEqual(eomCategory)
+    expect(member.category?.flatMap(({ coding }) => coding?.map((entry) => entry.code))).toEqual([
+      'survey', code === '69858-9' ? 'cognitive-status' : 'functional-status', 'patient-reported-disability-status',
+    ])
+  }
+  expect(collection.category?.flatMap(({ coding }) => coding?.map(({ code }) => code))).toEqual(['survey', 'functional-status'])
+  expect(members.at(-1)?.category?.flatMap(({ coding }) => coding?.map(({ code }) => code))).toEqual(['survey', 'functional-status', 'b2'])
+})
+
 it('reports unsupported answers and never uses a linkId as a mapping key', () => {
   expect(() => buildPfeAssessments({
     ...response, item: [{ linkId: 'health', answer: [{ valueReference: { reference: 'Patient/other' } }] }],

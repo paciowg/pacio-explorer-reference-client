@@ -23,11 +23,16 @@ function mappingFor(coding: Coding[] = []) {
   }
 }
 
-function categories(codes: readonly PfeAssessmentCategory[], domains: readonly string[] = []): CodeableConcept[] {
+function categories(
+  codes: readonly PfeAssessmentCategory[],
+  domains: readonly string[] = [],
+  additionalCodings: readonly Coding[] = [],
+): CodeableConcept[] {
   return [
     { coding: [{ system: surveySystem, code: 'survey' }] },
     ...codes.map((code) => ({ coding: [{ system: usCoreSystem, code, display: categoryDisplays[code] }] })),
     ...domains.map((code) => ({ coding: [{ system: icfSystem, code, ...(pfeDomainDisplays[code] ? { display: pfeDomainDisplays[code] } : {}) }] })),
+    ...additionalCodings.map((coding) => ({ coding: [{ ...coding }] })),
   ]
 }
 
@@ -140,7 +145,11 @@ export function buildPfeAssessments(response: QuestionnaireResponse, questionnai
       ...common,
       meta: { profile: [pfeSingleObservationProfile] },
       code,
-      category: categories(mapping?.categories.length ? mapping.categories : panelCategories, mapping?.domains),
+      category: categories(
+        mapping?.categories.length ? mapping.categories : panelCategories,
+        mapping?.domains,
+        mapping?.additionalCategoryCodings,
+      ),
       ...value,
     })),
   }
