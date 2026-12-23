@@ -17,6 +17,8 @@ type ClinicalSummarySectionProps = {
   baseUrl?: string
   showResourceType?: boolean
   renderItemActions?: (resource: Resource) => ReactNode
+  renderItemFooter?: (resource: Resource) => ReactNode
+  onItemExpand?: (resource: Resource) => void
 }
 
 export function ClinicalSummarySection({
@@ -29,6 +31,8 @@ export function ClinicalSummarySection({
   baseUrl,
   showResourceType = false,
   renderItemActions,
+  renderItemFooter,
+  onItemExpand,
 }: ClinicalSummarySectionProps) {
   return (
     <PatientRecordList
@@ -39,18 +43,20 @@ export function ClinicalSummarySection({
       emptyMessage={emptyMessage}
       columns={(item) => [item.title, item.secondaryText, item.dateValue, item.resource && 'status' in item.resource ? String(item.resource.status) : undefined]}
       footer={footer ? <div className="clinical-section-footer">{footer}</div> : null}
-      renderItem={(item) => item.resource ? (
+      renderItem={({ resource, ...item }) => resource ? (
         <ExpandableFhirResource
-          key={`${item.resource.resourceType}-${item.resource.id || item.title}`}
+          key={`${resource.resourceType}-${resource.id || item.title}`}
           title={item.title}
           secondaryText={item.secondaryText}
           dateLabel={item.dateLabel}
           dateValue={item.dateValue}
-          resource={item.resource}
+          resource={resource}
           details={item.details || null}
           baseUrl={baseUrl}
           showResourceType={showResourceType}
-          actions={renderItemActions?.(item.resource)}
+          actions={renderItemActions?.(resource)}
+          footer={renderItemFooter?.(resource)}
+          onExpand={onItemExpand ? () => onItemExpand(resource) : undefined}
         />
       ) : (
         <li key={`${title}-${item.title}-${item.dateValue ?? ''}-${item.secondaryText ?? ''}`} className="clinical-list-item">

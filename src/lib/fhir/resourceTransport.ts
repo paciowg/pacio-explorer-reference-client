@@ -1,5 +1,5 @@
 /** Provides generic resource writes, searches, and same-server reference reads without IG-specific rules. */
-import type { Bundle, Resource } from 'fhir/r4'
+import type { Bundle, OperationOutcome, Resource } from 'fhir/r4'
 import { normalizeBaseUrl } from './url'
 
 export class FhirCreateError extends Error {
@@ -39,10 +39,10 @@ async function parse(response: Response) {
   return body
 }
 
-export type ResourceSearchOptions = { maxResults?: number; previous?: Bundle; signal?: AbortSignal }
+export type ResourceSearchOptions = { maxResults?: number; previous?: Bundle; signal?: AbortSignal; strict?: boolean }
 
 export async function searchResources(baseUrl: string, resourceType: string, parameters: Record<string, string> = {}, options: ResourceSearchOptions = {}): Promise<Bundle> {
-  const init: RequestInit = { cache: 'no-store', headers: { Accept: 'application/fhir+json' }, signal: options.signal }
+  const init: RequestInit = { cache: 'no-store', headers: { Accept: 'application/fhir+json', ...(options.strict ? { Prefer: 'handling=strict' } : {}) }, signal: options.signal }
   let bundle = options.previous ?? await parse(await fetch(`${normalizeBaseUrl(baseUrl)}/${resourceType}?${new URLSearchParams({ _count: '200', ...parameters })}`, init)) as Bundle
   if (bundle?.resourceType !== 'Bundle') throw new Error(`The server did not return a ${resourceType} search Bundle.`)
   const entries = [...(bundle.entry ?? [])]
@@ -62,6 +62,26 @@ export async function searchResources(baseUrl: string, resourceType: string, par
     next = bundle.link?.find((link) => link.relation === 'next')?.url
   }
   return { resourceType: 'Bundle', type: 'searchset', entry: entries, ...(next ? { link: [{ relation: 'next', url: next }] } : {}) }
+}
+
+export async function submitFhirTransaction(baseUrl: string, transaction: Bundle): Promise<void> {
+  const result = await parse(await fetch(normalizeBaseUrl(baseUrl), {
+    method: 'POST',
+    cache: 'no-store',
+    headers: { Accept: 'application/fhir+json', 'Content-Type': 'application/fhir+json' },
+    body: JSON.stringify(transaction),
+  })) as Bundle | null
+  if (result?.resourceType !== 'Bundle' || result.type !== 'transaction-response' ||
+      result.entry?.length !== transaction.entry?.length) {
+    throw new Error('The server did not confirm the complete FHIR transaction.')
+  }
+  for (const entry of result.entry ?? []) {
+    if (!/^2\d\d(?:\s|$)/.test(entry.response?.status ?? '')) {
+      const outcome = entry.response?.outcome as OperationOutcome | undefined
+      const issue = outcome?.issue?.[0]
+      throw new Error(issue?.diagnostics || issue?.details?.text || 'The server did not confirm every entry in the FHIR transaction.')
+    }
+  }
 }
 
 export function serverResourceUrl(baseUrl: string, reference: string): string {
